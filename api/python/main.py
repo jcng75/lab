@@ -8,7 +8,7 @@ app = FastAPI()
 
 # Temporary Database, save in memory
 # {title, content, id: int (guid)}
-POSTS = []
+POSTS = [{'title': 'test data', 'content': 'data info', 'published': False, 'rating': 10, 'id': 5}]
 
 class Post(BaseModel):
     title: str
@@ -21,9 +21,24 @@ class Post(BaseModel):
 def root():
     return {'Hello': 'World'}
 
+def _find_post(posts: list[dict], id: int) -> dict | None:
+    for post in posts:
+        if post['id'] == id:
+            return post
+    return None
+
 @app.get('/posts')
 def get_posts():
     return {'data': POSTS}
+
+# id is a path parameter
+@app.get('/posts/{id}')
+def get_post(id: int):
+    post = _find_post(POSTS, id)
+    if post:
+        return {'data': post}
+    else:
+        return {'data': 'Post could not be found.'}
 
 @app.post('/posts')
 def create_posts(new_post: Post):
