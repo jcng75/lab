@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Response, status, HTTPException
 from fastapi.params import Body
 from pydantic import BaseModel
 from typing import Optional
@@ -33,12 +33,15 @@ def get_posts():
 
 # id is a path parameter
 @app.get('/posts/{id}')
-def get_post(id: int):
+def get_post(id: int, response: Response):
     post = _find_post(POSTS, id)
     if post:
         return {'data': post}
     else:
-        return {'data': 'Post could not be found.'}
+        # response.status_code = status.HTTP_404_NOT_FOUND # Update the status code response
+        # return {'detail': f'Post could not be found for id {id}.'}
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                            detail=f'Post could not be found for id {id}.') # Simplified version
 
 @app.post('/posts')
 def create_posts(new_post: Post):
