@@ -9,6 +9,8 @@ uvicorn main:app --reload
 ```
 
 `main` was due to the file was named `main.py`.  The `app` comes from the object created in that file, typically something like `app = FastAPI()`.
+*** Update: If we wanted to move the `main.py` file into a subdirectory like `app`, we would need to adjust the `uvicorn` command accordingly, as shown above with `uvicorn app.main:app --reload`. ***
+The `__init__.py` file is used to mark a directory as a Python package.  This way, main.py can be imported as a module from that package, allowing you to structure your application into multiple files and directories while still being able to run it with `uvicorn`.
 
 Decorator structure:
 ```
