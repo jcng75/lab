@@ -43,7 +43,7 @@ def get_post(id: int, response: Response):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                             detail=f'Post could not be found for id {id}.') # Simplified version
 
-@app.post('/posts')
+@app.post('/posts', status_code=status.HTTP_201_CREATED)
 def create_posts(new_post: Post):
     post_dict = new_post.model_dump()
     post_dict['id'] = randrange(0, 1000000000)
