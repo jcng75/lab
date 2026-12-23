@@ -23,7 +23,7 @@ def root():
 
 def _find_post(posts: list[dict], id: int) -> dict | None:
     for index, post in enumerate(posts):
-        if post['id'] == id:
+        if post.get('id', None) == id:
             return (index, post)
     return (None, None)
 
@@ -58,4 +58,13 @@ def delete_posts(id: int):
         POSTS.pop(index)
         return Response(status_code=status.HTTP_204_NO_CONTENT)
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
-                        detail=f'No post could be find for id {id}')
+                        detail=f'No post could be found for id {id}')
+
+@app.put('/posts/{id}', status_code=status.HTTP_200_OK)
+def update_posts(id: int, new_post: Post):
+    index, post = _find_post(POSTS, id)
+    if post:
+        POSTS[index] = new_post.model_dump()
+        return {'data': f'Successfully updated: {new_post}'}
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                        detail=f'No post could be found for id {id}')

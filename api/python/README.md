@@ -18,3 +18,10 @@ Decorator structure:
 Note, if you were to use the same path for the same HTTP method, FastAPI will take the priority of the highest defined route in the .py file.  Avoid defining multiple routes with the same path and method combination. Only define the same path for different HTTP methods if necessary.
 
 **Remember: The order of route definitions matters. FastAPI will prioritize the first matching route it finds for a given path and HTTP method.**
+
+To identify documentation for existing routes, FastAPI automatically generates interactive API documentation. You can access it by running your FastAPI application and navigating to:
+
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- ReDoc: `http://127.0.0.1:8000/redoc`
+
+These interfaces allow you to explore and test your API endpoints directly from the browser.
