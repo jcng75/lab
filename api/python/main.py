@@ -22,10 +22,10 @@ def root():
     return {'Hello': 'World'}
 
 def _find_post(posts: list[dict], id: int) -> dict | None:
-    for post in posts:
+    for index, post in enumerate(posts):
         if post['id'] == id:
-            return post
-    return None
+            return (index, post)
+    return (None, None)
 
 @app.get('/posts')
 def get_posts():
@@ -34,7 +34,7 @@ def get_posts():
 # id is a path parameter
 @app.get('/posts/{id}')
 def get_post(id: int, response: Response):
-    post = _find_post(POSTS, id)
+    index, post = _find_post(POSTS, id)
     if post:
         return {'data': post}
     else:
@@ -49,3 +49,13 @@ def create_posts(new_post: Post):
     post_dict['id'] = randrange(0, 1000000000)
     POSTS.append(post_dict)
     return {'data': post_dict}
+
+# Typically for deletes, we don't want to return content if we don't experience errors, hence 204
+@app.delete('/posts/{id}', status_code=status.HTTP_204_NO_CONTENT)
+def delete_posts(id: int):
+    index, post = _find_post(POSTS, id)
+    if post:
+        POSTS.pop(index)
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                        detail=f'No post could be find for id {id}')
