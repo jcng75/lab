@@ -86,7 +86,7 @@ def update_posts(id: int, new_post: Post):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                             detail=f'No post could be found for id {id}')
 
-    new_post_dict = new_post.model_dump(exclude_unset=True)
+    new_post_dict = new_post.model_dump()
     with conn.cursor(cursor_factory=RealDictCursor) as curr:
         curr.execute(
             """
