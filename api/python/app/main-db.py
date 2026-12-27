@@ -33,7 +33,7 @@ def _find_post(id) -> dict | None:
     post = None
     try:
         with conn.cursor(cursor_factory=RealDictCursor) as curr:
-            curr.execute('SELECT * FROM posts WHERE id=%s;', [id])
+            curr.execute('SELECT * FROM posts WHERE id=%s;', (id,))
             post = curr.fetchone()
     except Exception as e:
         print(f'Error when processing: {e}')
