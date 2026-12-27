@@ -12,6 +12,14 @@ uvicorn main:app --reload
 *** Update: If we wanted to move the `main.py` file into a subdirectory like `app`, we would need to adjust the `uvicorn` command accordingly, as shown above with `uvicorn app.main:app --reload`. ***
 The `__init__.py` file is used to mark a directory as a Python package.  This way, main.py can be imported as a module from that package, allowing you to structure your application into multiple files and directories while still being able to run it with `uvicorn`.
 
+Uvicorn also doesn't read .env files by default.  If you want to load environment variables from an `.env` file, you can use `--env-file` followed by the path to your `.env` file:
+
+```bash
+uvicorn main:app --reload --env-file .env
+```
+
+Alternatively, you can use the dotenv package to load environment variables from a `.env` file within your Python code. Reference [db.py](db.py) for an example of how to use it.
+
 Decorator structure:
 ```
 @app.<header>(<path>)
