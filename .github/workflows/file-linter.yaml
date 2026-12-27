@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       branch:
-        descrption: Branch linter is run on
+        description: Branch linter is run on
         required: true
         default: main
         type: string
