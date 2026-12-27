@@ -1,8 +1,5 @@
 from fastapi import FastAPI, Response, status, HTTPException
-from fastapi.params import Body
 from pydantic import BaseModel, ConfigDict
-from typing import Optional
-from random import randrange
 from . import db
 from psycopg2.extras import RealDictCursor
 
@@ -21,7 +18,18 @@ class Update(BaseModel):
     content: str | None = None
     published: bool | None = None
 
-def _find_post(id):
+def ensure_connection() -> None:
+    global conn
+    try:
+        with conn.cursor() as curr:
+            curr.execute('SELECT 1;')
+        conn.rollback()
+    except Exception as e:
+        conn.close()
+        conn = db.get_new_connection()
+
+def _find_post(id) -> dict | None:
+    ensure_connection()
     post = None
     try:
         with conn.cursor(cursor_factory=RealDictCursor) as curr:
@@ -37,9 +45,10 @@ def root():
 
 @app.get('/posts')
 def get_posts(response: Response):
+    ensure_connection()
     data = None
     try:
-        with conn.cursor(cursor_factory=RealDictCursor) as curr:
+        with conn, conn.cursor(cursor_factory=RealDictCursor) as curr:
             curr.execute('SELECT * FROM posts;')
             data = curr.fetchall()
     except Exception as e:
@@ -61,21 +70,21 @@ def get_post(id: int, response: Response):
 
 @app.post('/posts', status_code=status.HTTP_201_CREATED)
 def create_posts(new_post: Post):
+    ensure_connection()
     post_dict = new_post.model_dump()
-    with conn.cursor() as curr:
-        curr.execute('INSERT INTO posts (title, content, published) VALUES (%s, %s, %s)', (post_dict['title'], post_dict['content'], post_dict['published']))
-        conn.commit() # Save changes made
-    return {'data': post_dict}
+    with conn, conn.cursor(cursor_factory=RealDictCursor) as curr:
+        curr.execute('INSERT INTO posts (title, content, published) VALUES (%s, %s, %s) RETURNING *;', (post_dict['title'], post_dict['content'], post_dict['published']))
+        data = curr.fetchone()
+        return {'data': data}
 
-# Typically for deletes, we don't want to return content if we don't experience errors, hence 204
-@app.delete('/posts/{id}', status_code=status.HTTP_204_NO_CONTENT)
+@app.delete('/posts/{id}', status_code=status.HTTP_200_OK)
 def delete_posts(id: int):
     post = _find_post(id)
     if post:
-        with conn.cursor() as curr:
-            curr.execute('DELETE FROM posts WHERE id = %s;', (id,))
-            conn.commit() # Save changes made
-        return Response(status_code=status.HTTP_204_NO_CONTENT)
+        with conn, conn.cursor(cursor_factory=RealDictCursor) as curr:
+            curr.execute('DELETE FROM posts WHERE id = %s RETURNING *;', (id,))
+            deleted = curr.fetchone()
+            return {'content_deleted': deleted}
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                         detail=f'No post could be found for id {id}')
 
@@ -87,7 +96,7 @@ def update_posts(id: int, new_post: Post):
                             detail=f'No post could be found for id {id}')
 
     new_post_dict = new_post.model_dump()
-    with conn.cursor(cursor_factory=RealDictCursor) as curr:
+    with conn, conn.cursor(cursor_factory=RealDictCursor) as curr:
         curr.execute(
             """
             UPDATE posts
@@ -99,9 +108,9 @@ def update_posts(id: int, new_post: Post):
             """,
             (new_post_dict.get('title'), new_post_dict.get('content'), new_post_dict.get('published'), id),
         )
-        conn.commit()
+        updates = curr.fetchone()
 
-    return {'data': new_post_dict}
+    return {'values_changed': updates}
 
 @app.patch('/posts/{id}', status_code=status.HTTP_200_OK)
 def update_posts(id: int, update: Update):
@@ -112,13 +121,13 @@ def update_posts(id: int, update: Update):
 
     changes = update.model_dump(exclude_unset=True)
     if not changes:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                             detail=f'No fields provided')
     if any(val is None for val in changes.values()):
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                             detail=f'Values provided cannot be set to null')
 
-    with conn.cursor(cursor_factory=RealDictCursor) as curr:
+    with conn, conn.cursor(cursor_factory=RealDictCursor) as curr:
         curr.execute(
             """
             UPDATE posts
@@ -130,6 +139,6 @@ def update_posts(id: int, update: Update):
             """,
             (changes.get('title'), changes.get('content'), changes.get('published'), id),
         )
-        conn.commit()
+        updates = curr.fetchone()
 
-    return {'values_changed': changes}
+    return {'values_changed': updates}
